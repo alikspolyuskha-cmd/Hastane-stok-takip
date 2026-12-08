@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hastane Stok Takip Sistemi</title>
+<style>
+body{font-family:Arial;background:#eef3f8;margin:15px;color:#18334c}
+header{background:#075985;color:white;padding:20px;border-radius:10px}
+section{background:white;padding:15px;margin-top:15px;border-radius:10px;overflow:auto}
+input,button{padding:10px;margin:5px;border:1px solid #ccc;border-radius:5px}
+button{background:#075985;color:white;cursor:pointer}
+table{width:100%;border-collapse:collapse}
+td,th{padding:10px;border-bottom:1px solid #ddd;text-align:left}
+th{background:#dbeafe}
+.low{color:#dc2626;font-weight:bold}
+.ok{color:green}
+</style>
+</head>
+<body>
+<header>
+<h2>Hastane Tıbbi Sarf Deposu</h2>
+Stok Takip ve Yönetim Sistemi
+</header>
+<section>
+<h3>Stok Durum Özeti</h3>
+<p id="ozet"></p>
+</section>
+<section>
+<h3>Yeni Malzeme Ekle</h3>
+<input id="ad" placeholder="Malzeme adı">
+<input id="adet" type="number" placeholder="Stok miktarı">
+<input id="kritik" type="number" placeholder="Kritik stok sınırı">
+<button onclick="ekle()">Malzeme Ekle</button>
+</section>
+<section>
+<h3>Malzeme Listesi</h3>
+<input id="ara" placeholder="Malzeme ara" oninput="goster()">
+<table>
+<thead>
+<tr>
+<th>Malzeme</th>
+<th>Stok</th>
+<th>Kritik Sınır</th>
+<th>Durum</th>
+<th>İşlem</th>
+</tr>
+</thead>
+<tbody id="liste"></tbody>
+</table>
+</section>
+<script>
+let stok=JSON.parse(localStorage.getItem("hastaneStok")||"null")||[
+{ad:"Enjektör 5 ml",adet:500,kritik:100},
+{ad:"Steril Eldiven",adet:80,kritik:100},
+{ad:"Serum Seti",adet:250,kritik:50},
+{ad:"Gazlı Bez",adet:350,kritik:100},
+{ad:"Branül",adet:40,kritik:50},
+{ad:"Cerrahi Maske",adet:600,kritik:150}
+];
+function goster(){
+localStorage.setItem("hastaneStok",JSON.stringify(stok));
+let liste=document.getElementById("liste");
+liste.innerHTML="";
+stok.forEach((s,i)=>{
+if(!s.ad.toLocaleLowerCase("tr").includes(document.getElementById("ara").value.toLocaleLowerCase("tr")))return;
+let tr=liste.insertRow();
+tr.insertCell().textContent=s.ad;
+tr.insertCell().textContent=s.adet;
+tr.insertCell().textContent=s.kritik;
+let durum=tr.insertCell();
+durum.textContent=s.adet<=s.kritik?"Kritik Stok":"Yeterli";
+durum.className=s.adet<=s.kritik?"low":"ok";
+tr.insertCell().innerHTML=`<button onclick="islem(${i},1)">Giriş</button><button onclick="islem(${i},-1)">Çıkış</button>`;
+});
+document.getElementById("ozet").textContent=
+"Malzeme çeşidi: "+stok.length+
+" | Toplam stok: "+stok.reduce((a,s)=>a+s.adet,0)+
+" | Kritik malzeme: "+stok.filter(s=>s.adet<=s.kritik).length;
+}
+function ekle(){
+let ad=document.getElementById("ad").value.trim();
+let a=document.getElementById("adet").value;
+let k=document.getElementById("kritik").value;
+if(!ad||a===""||k===""||!Number.isInteger(+a)||!Number.isInteger(+k)||+a<0||+k<0)return alert("Geçerli bilgi giriniz.");
+stok.push({ad:ad,adet:+a,kritik:+k});
+goster();
+}
+function islem(i,y){
+let n=Number(prompt("İşlem miktarını giriniz:"));
+if(!Number.isInteger(n)||n<=0)return;
+if(stok[i].adet+y*n<0)return alert("Yetersiz stok!");
+stok[i].adet+=y*n;
+goster();
+}
+goster();
+</script>
+</body>
+</html>

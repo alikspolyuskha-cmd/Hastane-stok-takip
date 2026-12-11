@@ -1,17 +1,18 @@
+HTML
 <!DOCTYPE html>
 <html lang="tr">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Hastane Stok Takip Sistemi</title>
+<title>Hastane Stok Yönetim Sistemi</title>
 <style>
-body{font-family:Arial;background:#eef3f8;margin:15px;color:#18334c}
-header{background:#075985;color:white;padding:20px;border-radius:10px}
-section{background:white;padding:15px;margin-top:15px;border-radius:10px;overflow:auto}
+body{font-family:Arial;background:#eef3f8;margin:0}
+header{background:#075985;color:white;padding:20px;text-align:center}
+section{background:white;padding:15px;margin:12px;border-radius:10px;overflow:auto}
 input,button{padding:10px;margin:5px;border:1px solid #ccc;border-radius:5px}
 button{background:#075985;color:white;cursor:pointer}
 table{width:100%;border-collapse:collapse}
-td,th{padding:10px;border-bottom:1px solid #ddd;text-align:left}
+td,th{padding:10px;border-bottom:1px solid #ddd;text-align:center}
 th{background:#dbeafe}
 .low{color:#dc2626;font-weight:bold}
 .ok{color:green}
@@ -19,29 +20,31 @@ th{background:#dbeafe}
 </head>
 <body>
 <header>
-<h2>Hastane Tıbbi Sarf Deposu</h2>
-Stok Takip ve Yönetim Sistemi
+<h2>Hastane Stok Yönetim ve Optimizasyon Sistemi</h2>
+<p>Endüstri Mühendisliği Dönem Projesi</p>
+<p>Ali Işık</p>
 </header>
+
 <section>
-<h3>Stok Durum Özeti</h3>
-<p id="ozet"></p>
-</section>
-<section>
-<h3>Yeni Malzeme Ekle</h3>
+<h3>Malzeme Ekle</h3>
 <input id="ad" placeholder="Malzeme adı">
-<input id="adet" type="number" placeholder="Stok miktarı">
-<input id="kritik" type="number" placeholder="Kritik stok sınırı">
+<input id="stok" type="number" placeholder="Mevcut stok">
+<input id="talep" type="number" placeholder="Yıllık talep">
+<input id="fiyat" type="number" placeholder="Birim fiyat (TL)">
+<input id="sure" type="number" placeholder="Tedarik süresi (gün)">
 <button onclick="ekle()">Malzeme Ekle</button>
 </section>
+
 <section>
-<h3>Malzeme Listesi</h3>
-<input id="ara" placeholder="Malzeme ara" oninput="goster()">
+<h3>Stok Kontrol Paneli</h3>
+<p id="ozet"></p>
 <table>
 <thead>
 <tr>
 <th>Malzeme</th>
 <th>Stok</th>
-<th>Kritik Sınır</th>
+<th>Yıllık Talep</th>
+<th>Birim Fiyat</th>
 <th>Durum</th>
 <th>İşlem</th>
 </tr>
@@ -49,49 +52,162 @@ Stok Takip ve Yönetim Sistemi
 <tbody id="liste"></tbody>
 </table>
 </section>
+
+<section>
+<h3>1. ABC Analizi</h3>
+<p>Malzemelerin yıllık tüketim değerine göre sınıflandırılması.</p>
+<table>
+<thead>
+<tr>
+<th>Malzeme</th>
+<th>Yıllık Değer (TL)</th>
+<th>Kümülatif %</th>
+<th>Sınıf</th>
+</tr>
+</thead>
+<tbody id="abc"></tbody>
+</table>
+</section>
+
+<section>
+<h3>2. Ekonomik Sipariş Miktarı (EOQ)</h3>
+<p>EOQ = √(2DS/H)</p>
+<p>D: Yıllık talep, S: Sipariş maliyeti, H: Yıllık birim stok maliyeti</p>
+<label>Sipariş maliyeti (TL)</label>
+<input id="siparis" type="number" value="150">
+<label>Yıllık stok maliyet oranı (%)</label>
+<input id="oran" type="number" value="20">
+<button onclick="goster()">Hesapla</button>
+<table>
+<thead>
+<tr>
+<th>Malzeme</th>
+<th>Optimal Sipariş Miktarı</th>
+</tr>
+</thead>
+<tbody id="eoq"></tbody>
+</table>
+</section>
+
+<section>
+<h3>3. Yeniden Sipariş Noktası (ROP)</h3>
+<p>ROP = Günlük ortalama talep × Tedarik süresi + Güvenlik stoku</p>
+<label>Güvenlik stoku (gün)</label>
+<input id="guvenlik" type="number" value="3">
+<button onclick="goster()">Hesapla</button>
+<table>
+<thead>
+<tr>
+<th>Malzeme</th>
+<th>Sipariş Noktası</th>
+<th>Öneri</th>
+</tr>
+</thead>
+<tbody id="rop"></tbody>
+</table>
+</section>
+
+<section>
+<h3>Model Varsayımları</h3>
+<p>Yıllık çalışma süresi 365 gündür. Talep sabit kabul edilmiştir. ABC sınıflandırmasında yaklaşık %80 ve %95 sınırları kullanılmıştır.</p>
+<p>Veriler örnek hastane verileridir.</p>
+</section>
+
 <script>
-let stok=JSON.parse(localStorage.getItem("hastaneStok")||"null")||[
-{ad:"Enjektör 5 ml",adet:500,kritik:100},
-{ad:"Steril Eldiven",adet:80,kritik:100},
-{ad:"Serum Seti",adet:250,kritik:50},
-{ad:"Gazlı Bez",adet:350,kritik:100},
-{ad:"Branül",adet:40,kritik:50},
-{ad:"Cerrahi Maske",adet:600,kritik:150}
+let veriler=JSON.parse(localStorage.getItem("hastaneStokV2")||"null")||[
+{ad:"Enjektör",stok:450,talep:24000,fiyat:5,sure:7},
+{ad:"Eldiven",stok:1200,talep:60000,fiyat:3,sure:5},
+{ad:"Serum Seti",stok:150,talep:12000,fiyat:18,sure:7},
+{ad:"Gazlı Bez",stok:900,talep:18000,fiyat:4,sure:4},
+{ad:"Branül",stok:100,talep:8000,fiyat:25,sure:10},
+{ad:"Maske",stok:700,talep:10000,fiyat:2,sure:5}
 ];
-function goster(){
-localStorage.setItem("hastaneStok",JSON.stringify(stok));
-let liste=document.getElementById("liste");
-liste.innerHTML="";
-stok.forEach((s,i)=>{
-if(!s.ad.toLocaleLowerCase("tr").includes(document.getElementById("ara").value.toLocaleLowerCase("tr")))return;
-let tr=liste.insertRow();
-tr.insertCell().textContent=s.ad;
-tr.insertCell().textContent=s.adet;
-tr.insertCell().textContent=s.kritik;
-let durum=tr.insertCell();
-durum.textContent=s.adet<=s.kritik?"Kritik Stok":"Yeterli";
-durum.className=s.adet<=s.kritik?"low":"ok";
-tr.insertCell().innerHTML=`<button onclick="islem(${i},1)">Giriş</button><button onclick="islem(${i},-1)">Çıkış</button>`;
-});
-document.getElementById("ozet").textContent=
-"Malzeme çeşidi: "+stok.length+
-" | Toplam stok: "+stok.reduce((a,s)=>a+s.adet,0)+
-" | Kritik malzeme: "+stok.filter(s=>s.adet<=s.kritik).length;
+
+const el=id=>document.getElementById(id);
+const sayi=id=>Number(el(id).value);
+const temiz=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function kaydet(){
+localStorage.setItem("hastaneStokV2",JSON.stringify(veriler));
+goster();
 }
+
 function ekle(){
-let ad=document.getElementById("ad").value.trim();
-let a=document.getElementById("adet").value;
-let k=document.getElementById("kritik").value;
-if(!ad||a===""||k===""||!Number.isInteger(+a)||!Number.isInteger(+k)||+a<0||+k<0)return alert("Geçerli bilgi giriniz.");
-stok.push({ad:ad,adet:+a,kritik:+k});
-goster();
+let ad=el("ad").value.trim();
+let stok=sayi("stok"),talep=sayi("talep"),fiyat=sayi("fiyat"),sure=sayi("sure");
+if(!ad||stok<0||talep<=0||fiyat<=0||sure<=0||!el("stok").value){
+alert("Lütfen geçerli değerler giriniz.");
+return;
 }
-function islem(i,y){
-let n=Number(prompt("İşlem miktarını giriniz:"));
-if(!Number.isInteger(n)||n<=0)return;
-if(stok[i].adet+y*n<0)return alert("Yetersiz stok!");
-stok[i].adet+=y*n;
-goster();
+veriler.push({ad,stok,talep,fiyat,sure});
+["ad","stok","talep","fiyat","sure"].forEach(id=>el(id).value="");
+kaydet();
+}
+
+function sil(i){
+if(confirm("Malzeme silinsin mi?")){
+veriler.splice(i,1);
+kaydet();
+}
+}
+
+function degistir(i){
+let v=prompt("Yeni stok miktarı:",veriler[i].stok);
+if(v!==null&&v.trim()!==""&&Number.isFinite(Number(v))&&Number(v)>=0){
+veriler[i].stok=Number(v);
+kaydet();
+}
+}
+
+function nokta(v){
+return Math.ceil(v.talep/365*(v.sure+Math.max(0,sayi("guvenlik"))));
+}
+
+function goster(){
+let kritik=0;
+el("liste").innerHTML=veriler.map((v,i)=>{
+let dusuk=v.stok<=nokta(v);
+if(dusuk)kritik++;
+return `<tr>
+<td>${temiz(v.ad)}</td>
+<td>${v.stok}</td>
+<td>${v.talep}</td>
+<td>${v.fiyat}</td>
+<td class="${dusuk?"low":"ok"}">${dusuk?"Kritik":"Yeterli"}</td>
+<td><button onclick="degistir(${i})">Güncelle</button>
+<button onclick="sil(${i})">Sil</button></td>
+</tr>`;
+}).join("");
+
+el("ozet").textContent="Malzeme çeşidi: "+veriler.length+" | Kritik stok: "+kritik;
+
+let sirali=[...veriler].sort((a,b)=>b.talep*b.fiyat-a.talep*a.fiyat);
+let toplam=sirali.reduce((t,v)=>t+v.talep*v.fiyat,0);
+let kum=0;
+
+el("abc").innerHTML=sirali.map(v=>{
+let once=toplam?kum/toplam*100:0;
+let sinif=once<80?"A":once<95?"B":"C";
+kum+=v.talep*v.fiyat;
+return `<tr><td>${temiz(v.ad)}</td>
+<td>${(v.talep*v.fiyat).toLocaleString("tr-TR")}</td>
+<td>${(toplam?kum/toplam*100:0).toFixed(2)}</td>
+<td>${sinif}</td></tr>`;
+}).join("");
+
+el("eoq").innerHTML=veriler.map(v=>{
+let H=v.fiyat*sayi("oran")/100;
+let S=sayi("siparis");
+let q=H>0&&S>0?Math.round(Math.sqrt(2*v.talep*S/H)):"Geçersiz maliyet";
+return `<tr><td>${temiz(v.ad)}</td><td>${q}</td></tr>`;
+}).join("");
+
+el("rop").innerHTML=veriler.map(v=>{
+let r=nokta(v);
+return `<tr><td>${temiz(v.ad)}</td>
+<td>${r}</td>
+<td class="${v.stok<=r?"low":"ok"}">${v.stok<=r?"Sipariş ver":"Stok yeterli"}</td></tr>`;
+}).join("");
 }
 goster();
 </script>
